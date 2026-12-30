@@ -50,14 +50,15 @@ a{color:inherit;text-decoration:none}
 /* ================= 封面 ================= */
 .hero{
   position:relative;isolation:isolate;
-  height:82vh;height:82svh;min-height:520px;max-height:760px;
+  height:100vh;height:100svh;min-height:480px;max-height:none;
   display:flex;flex-direction:column;justify-content:flex-start;
   overflow:hidden;background:var(--ink);
 }
 .hero-media,.hero-blur{
-  position:fixed;top:0;left:0;width:100%;height:var(--hh,82svh);z-index:-2;
+  position:fixed;top:0;left:0;width:100%;height:var(--hh,100svh);z-index:-2;
   background-image:var(--hero);background-size:cover;background-position:center 32%;
   background-repeat:no-repeat;pointer-events:none;
+  transform:translateZ(0);backface-visibility:hidden;
 }
 .hero-media{filter:brightness(1.02) contrast(1.04) saturate(.96)}
 .hero-blur{
@@ -65,11 +66,11 @@ a{color:inherit;text-decoration:none}
   filter:blur(15px) brightness(.58) saturate(.78);transform:scale(1.03);
 }
 .hero::before{
-  content:"";position:fixed;top:0;left:0;width:100%;height:var(--hh,82svh);z-index:-1;
+  content:"";position:fixed;top:0;left:0;width:100%;height:var(--hh,100svh);z-index:-1;
   background:#0B0E10;opacity:var(--sdk,0);pointer-events:none;
 }
 .hero::after{
-  content:"";position:fixed;top:0;left:0;width:100%;height:var(--hh,82svh);z-index:-1;pointer-events:none;
+  content:"";position:fixed;top:0;left:0;width:100%;height:var(--hh,100svh);z-index:-1;pointer-events:none;
   background:
     linear-gradient(180deg,rgba(11,14,16,.40) 0%,rgba(11,14,16,.05) 14%,rgba(11,14,16,.02) 30%,rgba(11,14,16,.05) 44%,rgba(11,14,16,.20) 52%,rgba(11,14,16,.50) 60%,rgba(11,14,16,.70) 72%,rgba(11,14,16,.86) 84%,rgba(11,14,16,.92) 100%),
     radial-gradient(95% 62% at 50% 64%,rgba(228,169,58,.15),rgba(11,14,16,0) 72%);
@@ -333,7 +334,7 @@ h1.hero-title .l2{display:block;margin-top:8px;font-size:clamp(19px,5.6vw,26px);
 @media (min-width:768px){
   .hero-inner{max-width:640px;margin:0 auto;width:100%}
   .hero-top,.hero-main,.hero-foot{max-width:640px;margin-left:auto;margin-right:auto;width:100%}
-  .hero{height:78vh;min-height:620px;max-height:820px}
+  .hero{height:100vh;min-height:560px;max-height:none}
   .hero-kicker{margin-bottom:18px}
   .hero-sub{font-size:14px;line-height:1.8}
   .hero-stats .n{font-size:30px}
@@ -473,12 +474,15 @@ html.night .pref-tog:active{background:rgba(255,255,255,.06)}
   .pref-p{font-size:14.5px;line-height:1.86;text-align:left;letter-spacing:0}
   .pref-clip{max-height:300px}
   .pref-foot{flex-direction:column;align-items:flex-start}
-  .pf-sign{align-items:flex-start;margin-left:0}
+  .pf-sign{align-items:flex-end;margin-left:0;width:100%}
 }
 @media (max-width:767px){.pref-meta{display:none}}
+html{overflow-anchor:none}
+body.hero-on .theme{opacity:0;visibility:hidden;pointer-events:none}
+.theme{transition:transform .18s ease,background .2s ease,opacity .25s ease,visibility .25s ease}
 </style>
 </head>
-<body>
+<body class="hero-on">
 
 <!-- ================= 封面 ================= -->
 <header class="hero" id="top">
@@ -513,7 +517,7 @@ html.night .pref-tog:active{background:rgba(255,255,255,.06)}
 
 <!-- ================= 前言 ================= -->
 <section class="pref" id="pref">
-  <input class="pref-chk" type="checkbox" id="prefChk" aria-label="展开或收起前言全文">
+  <input class="pref-chk" type="checkbox" id="prefChk" checked aria-label="展开或收起前言全文">
   <div class="pref-wrap">
     <div class="pref-hd">
       <span class="pref-en">PREFACE</span>
@@ -551,14 +555,11 @@ html.night .pref-tog:active{background:rgba(255,255,255,.06)}
           <span class="tx tx-open">展开全文</span>
           <span class="tx tx-close">收起</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-        </label>
-        <a class="pf-more" href="#catalog">浏览作业模块目录
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </a>
+        </label>
       </div>
       <div class="pf-sign">
         <span class="org">中煤新登郑州煤业有限公司</span>
-        <span class="dt">2026 年 9 月</span>
+        
       </div>
     </div>
   </div>
@@ -1124,18 +1125,37 @@ route();
   var hh=0, raf=false;
 
   function measure(){
-    hh = hero ? hero.offsetHeight : 0;
-    if(hh) document.documentElement.style.setProperty('--hh', hh+'px');
+    var nh = hero ? hero.offsetHeight : 0;
+    if(!nh) return;
+    if(nh !== hh){
+      hh = nh;
+      document.documentElement.style.setProperty('--hh', hh+'px');
+    }
   }
+  var lastOp=-1, lastSdk=-1, lastVis=null, lastHeroOn=true;
   function paint(){
     raf=false;
     var y = window.pageYOffset || document.documentElement.scrollTop || 0;
     var p = hh ? Math.min(1, Math.max(0, y/hh)) : 0;
-    if(blur) blur.style.opacity = p.toFixed(3);
-    document.documentElement.style.setProperty('--sdk', Math.min(0.50, p*0.9).toFixed(3));
+    var op = Math.round(p*1000)/1000;
+    if(blur && op!==lastOp){ blur.style.opacity = op.toFixed(3); lastOp = op; }
+    var sdk = Math.min(0.50, p*0.9);
+    if(hero && Math.abs(sdk-lastSdk)>0.02){
+      hero.style.setProperty('--sdk', sdk.toFixed(3));
+      lastSdk = sdk;
+    }
     var vis = y < hh - 2;
-    if(media) media.style.visibility = vis ? 'visible' : 'hidden';
-    if(blur) blur.style.visibility = vis ? 'visible' : 'hidden';
+    if(vis!==lastVis){
+      if(media) media.style.visibility = vis ? 'visible' : 'hidden';
+      if(blur) blur.style.visibility = vis ? 'visible' : 'hidden';
+      lastVis = vis;
+    }
+    var onHero = !!(hero && hero.getBoundingClientRect().bottom > 60)
+      && !!(document.getElementById('doc') && document.getElementById('doc').hidden);
+    if(onHero!==lastHeroOn){
+      document.body.classList.toggle('hero-on', onHero);
+      lastHeroOn = onHero;
+    }
   }
   function onScroll(){
     if(!raf){ raf=true; requestAnimationFrame(paint); }
@@ -1144,6 +1164,7 @@ route();
   window.addEventListener('resize', function(){ measure(); paint(); }, {passive:true});
   window.addEventListener('orientationchange', function(){ setTimeout(function(){measure();paint();},160); }, {passive:true});
   window.addEventListener('scroll', onScroll, {passive:true});
+  window.addEventListener('hashchange', function(){ setTimeout(paint, 60); });
   setTimeout(function(){ measure(); paint(); }, 60);
   window.addEventListener('load', function(){ measure(); paint(); }, {passive:true});
   if(document.fonts && document.fonts.ready && document.fonts.ready.then){
@@ -1152,10 +1173,6 @@ route();
   if(window.ResizeObserver && hero){
     try{ new ResizeObserver(function(){ measure(); paint(); }).observe(hero); }catch(e){}
   }
-  if(window.visualViewport){
-    try{ window.visualViewport.addEventListener('resize', function(){ measure(); paint(); }); }catch(e){}
-  }
-
   var btn=document.getElementById('themeBtn');
   var moon=document.getElementById('icoMoon');
   var sun=document.getElementById('icoSun');
